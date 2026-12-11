@@ -223,7 +223,13 @@ export function createFixtureItem(fixture) {
     postponed: 'POSTPONED',
     abandoned: 'ABANDONED'
   };
-  const statusLabel = statusLabels[fixtureStatus] || statusLabels.upcoming;
+  // Keep the stored status as postponed for admin history, but show a confirmed new date as a normal upcoming fixture.
+  const isRescheduled = fixtureStatus === 'postponed' && Boolean(fixture.rescheduledDate);
+  const displayStatus = isRescheduled ? 'upcoming' : fixtureStatus;
+  const displayedDate = isRescheduled
+    ? new Date(fixture.rescheduledDate + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+    : (fixture.date || 'Date TBC');
+  const statusLabel = statusLabels[displayStatus] || statusLabels.upcoming;
   const goalkeeperAppearance = scoreText && fixtureStatus === 'completed'
     ? (() => {
         const participation = fixture.goalkeeperParticipation || 'full';
@@ -366,7 +372,7 @@ const playerCardDisplay =
 
     <div class="fixture-card-header">
 
-      <span class="fixture-status fixture-status--${fixtureStatus}">
+      <span class="fixture-status fixture-status--${displayStatus}">
         ${statusLabel}
       </span>
 
@@ -460,10 +466,10 @@ ${playerCardDisplay}
       </span>
 
       <span>
-        📅 ${fixture.date || 'Date TBC'}
+        📅 ${displayedDate}
       </span>
 
-      ${fixtureStatus === 'postponed' ? `<span class="fixture-rescheduled-date">↪ ${fixture.rescheduledDate ? new Date(`${fixture.rescheduledDate}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Rescheduled date TBC'}</span>` : ''}
+      ${!isRescheduled && fixtureStatus === 'postponed' ? '<span class="fixture-rescheduled-date">↪ Rescheduled date TBC</span>' : ''}
 
       ${fixture.time ? `<span>🕐 Kick-off ${fixture.time}</span>` : ''}
 
