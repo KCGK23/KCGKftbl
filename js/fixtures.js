@@ -463,6 +463,8 @@ ${playerCardDisplay}
         📅 ${fixture.date || 'Date TBC'}
       </span>
 
+      ${fixtureStatus === 'postponed' ? `<span class="fixture-rescheduled-date">↪ ${fixture.rescheduledDate ? new Date(`${fixture.rescheduledDate}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Rescheduled date TBC'}</span>` : ''}
+
       ${fixture.time ? `<span>🕐 Kick-off ${fixture.time}</span>` : ''}
 
     </div>
@@ -992,6 +994,9 @@ export async function updateMatch(fixtureId, values) {
 
     status:
       values.status || 'upcoming',
+
+    rescheduledDate:
+      values.status === 'postponed' ? (values.rescheduledDate || '') : '',
 
     homeScore:
       values.homeScore === ''
