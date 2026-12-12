@@ -171,7 +171,10 @@ function getFixtureTimestamp(fixture) {
     if (Number.isFinite(parsed)) timestamp = parsed;
   }
 
-  const time = String(fixture.time || '').match(/^(\d{1,2}):(\d{2})/);
+  const effectiveTime = fixture.status === 'postponed' && fixture.rescheduledDate
+    ? fixture.rescheduledTime
+    : fixture.time;
+  const time = String(effectiveTime || '').match(/^(\d{1,2}):(\d{2})/);
   if (time) timestamp += (Number(time[1]) * 60 + Number(time[2])) * 60_000;
   return timestamp;
 }
@@ -249,6 +252,7 @@ export function createFixtureItem(fixture) {
   const displayedDate = isRescheduled
     ? new Date(fixture.rescheduledDate + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
     : (fixture.date || 'Date TBC');
+  const displayedTime = isRescheduled ? (fixture.rescheduledTime || '') : (fixture.time || '');
   const statusLabel = rescheduledAndPast
     ? 'RESCHEDULED · COMPLETED'
     : (statusLabels[displayStatus] || statusLabels.upcoming);
@@ -493,7 +497,7 @@ ${playerCardDisplay}
 
       ${!isRescheduled && fixtureStatus === 'postponed' ? '<span class="fixture-rescheduled-date">↪ Rescheduled date TBC</span>' : ''}
 
-      ${fixture.time ? `<span>🕐 Kick-off ${fixture.time}</span>` : ''}
+      ${displayedTime ? `<span>🕐 Kick-off ${displayedTime}</span>` : ''}
 
     </div>
 
@@ -1025,6 +1029,9 @@ export async function updateMatch(fixtureId, values) {
 
     rescheduledDate:
       values.status === 'postponed' ? (values.rescheduledDate || '') : '',
+
+    rescheduledTime:
+      values.status === 'postponed' && values.rescheduledDate ? (values.rescheduledTime || '') : '',
 
     homeScore:
       values.homeScore === ''
