@@ -21,6 +21,8 @@ const DEFAULT_OPPONENT_LOGO =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Crect width='120' height='120' rx='20' fill='%231a3964'/%3E%3Cpath d='M60 18 94 32v27c0 22-14 37-34 44C40 96 26 81 26 59V32z' fill='%234f9dff' opacity='.9'/%3E%3Cpath d='M60 33v51M41 50h38' stroke='white' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E";
 
 let currentFixtures = [];
+let lastFixtureRender = null;
+let fixtureStatusRefreshInterval = null;
 
 export function isGoalkeeperAppearance(fixture) {
   // Legacy fixtures predate appearance tracking and retain their old full-match meaning.
@@ -149,14 +151,14 @@ export function getAutomaticMatchStatus(fixture) {
       (storedStatus === 'postponed' && !fixture.rescheduledDate)) {
     return storedStatus;
   }
-  if (typeof fixture.homeScore === 'number' && typeof fixture.awayScore === 'number') {
-    return 'completed';
-  }
-
   const useRescheduled = storedStatus === 'postponed' && Boolean(fixture.rescheduledDate);
   const dateText = String(useRescheduled ? fixture.rescheduledDate : fixture.date || '').trim();
   const timeText = String(useRescheduled ? fixture.rescheduledTime || '' : fixture.time || '').trim();
-  if (!dateText || !timeText) return storedStatus || 'upcoming';
+  if (!dateText || !timeText) {
+    return typeof fixture.homeScore === 'number' && typeof fixture.awayScore === 'number'
+      ? 'completed'
+      : storedStatus || 'upcoming';
+  }
 
   let year, month, day;
   let match = dateText.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})$/);
@@ -168,7 +170,11 @@ export function getAutomaticMatchStatus(fixture) {
   }
 
   const time = timeText.match(/^(\\d{1,2}):(\\d{2})$/);
-  if (!time) return storedStatus || 'upcoming';
+  if (!time) {
+    return typeof fixture.homeScore === 'number' && typeof fixture.awayScore === 'number'
+      ? 'completed'
+      : storedStatus || 'upcoming';
+  }
   const kickoff = new Date(year, month - 1, day, Number(time[1]), Number(time[2]), 0, 0);
   if (Number.isNaN(kickoff.getTime())) return storedStatus || 'upcoming';
 
@@ -731,6 +737,14 @@ export function renderFixtures(
 ) {
 
   list.innerHTML = '';
+  lastFixtureRender = { list, fixtures, options };
+  if (!fixtureStatusRefreshInterval) {
+    fixtureStatusRefreshInterval = setInterval(() => {
+      if (lastFixtureRender?.list?.isConnected) {
+        renderFixtures(lastFixtureRender.list, lastFixtureRender.fixtures, lastFixtureRender.options);
+      }
+    }, 60_000);
+  }
 
   const displayed =
     filterFixtures(
