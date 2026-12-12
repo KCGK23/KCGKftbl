@@ -20,7 +20,10 @@ function getMatchDay(fixture) {
     day = parsed.getDate();
   }
 
-  const time = String(fixture.time || '').match(/^(\d{1,2}):(\d{2})/);
+  const effectiveTime = fixture.status === 'postponed' && fixture.rescheduledDate
+    ? fixture.rescheduledTime
+    : fixture.time;
+  const time = String(effectiveTime || '').match(/^(\d{1,2}):(\d{2})/);
   // Older fixtures may have no kick-off time; use midday for those until a time is added.
   return new Date(year, month - 1, day, time ? Number(time[1]) : 12, time ? Number(time[2]) : 0);
 }
@@ -63,7 +66,10 @@ export async function showNextMatch() {
     const dateLabel = new Intl.DateTimeFormat('en-GB', {
       weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
     }).format(next.matchDay);
-    const kickoffLabel = next.fixture.time ? `Kick-off ${next.fixture.time}` : '';
+    const effectiveTime = next.fixture.status === 'postponed' && next.fixture.rescheduledDate
+      ? next.fixture.rescheduledTime
+      : next.fixture.time;
+    const kickoffLabel = effectiveTime ? `Kick-off ${effectiveTime}` : '';
     const details = [dateLabel, kickoffLabel, next.fixture.competition, next.fixture.location]
       .filter(Boolean);
     document.querySelector('#nextMatchMeta').textContent = details.join(' · ');
