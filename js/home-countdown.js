@@ -1,5 +1,7 @@
 import { loadFixtures } from './fixtures.js';
 
+let countdownInterval = null;
+
 function getMatchDay(fixture) {
   // A postponed fixture with a confirmed replacement date should count as the next scheduled match.
   const scheduledDate = fixture.status === 'postponed' && fixture.rescheduledDate
@@ -29,6 +31,10 @@ function getMatchDay(fixture) {
 }
 
 function renderEmpty(title, message) {
+  if (countdownInterval !== null) {
+    window.clearInterval(countdownInterval);
+    countdownInterval = null;
+  }
   document.querySelector('#nextMatchTitle').textContent = title;
   document.querySelector('#nextMatchMeta').textContent = message;
   document.querySelector('#matchCountdown').hidden = true;
@@ -61,6 +67,8 @@ export async function showNextMatch() {
       return;
     }
 
+    document.querySelector('#matchCountdown').hidden = false;
+    document.querySelector('#countdownNote').hidden = false;
     const title = document.querySelector('#nextMatchTitle');
     title.textContent = `Renfrew Juniors vs ${next.fixture.opponent || 'Opponent'}`;
     const dateLabel = new Intl.DateTimeFormat('en-GB', {
@@ -85,7 +93,8 @@ export async function showNextMatch() {
       if (remaining === 0) document.querySelector('#countdownNote').textContent = 'It’s match day!';
     };
     updateCountdown();
-    window.setInterval(updateCountdown, 60_000);
+    if (countdownInterval !== null) window.clearInterval(countdownInterval);
+    countdownInterval = window.setInterval(updateCountdown, 60_000);
   } catch (error) {
     console.error('Unable to load the next match:', error);
     renderEmpty('Next match unavailable', 'Visit the fixtures page to check the schedule.');
