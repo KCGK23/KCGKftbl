@@ -115,7 +115,9 @@ export async function loadFixtures() {
     remoteFailed = true;
   }
 
-  if (!fixtures.length) {
+  // Only use local data when the remote request failed. An empty remote collection
+  // is authoritative; otherwise deleted fixtures can reappear from stale local storage.
+  if (remoteFailed && !fixtures.length) {
     fixtures = getLocalFixtures();
   }
 
@@ -256,7 +258,7 @@ export function createFixtureItem(fixture) {
   const statusLabel = rescheduledAndPast
     ? 'RESCHEDULED · COMPLETED'
     : (statusLabels[displayStatus] || statusLabels.upcoming);
-  const goalkeeperAppearance = scoreText && fixtureStatus === 'completed'
+  const goalkeeperAppearance = scoreText && displayStatus === 'completed'
     ? (() => {
         const participation = fixture.goalkeeperParticipation || 'full';
         const labels = {
@@ -1031,7 +1033,7 @@ export async function updateMatch(fixtureId, values) {
       values.status === 'postponed' ? (values.rescheduledDate || '') : '',
 
     rescheduledTime:
-      values.status === 'postponed' && values.rescheduledDate ? (values.rescheduledTime || '') : '',
+      values.status === 'postponed' ? (values.rescheduledTime || '') : '',
 
     homeScore:
       values.homeScore === ''
