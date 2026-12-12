@@ -161,15 +161,15 @@ export function getAutomaticMatchStatus(fixture) {
   }
 
   let year, month, day;
-  let match = dateText.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})$/);
+  let match = dateText.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
   if (match) [, year, month, day] = match.map(Number);
   else {
-    match = dateText.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})$/);
+    match = dateText.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
     if (match) [, day, month, year] = match.map(Number);
     else return storedStatus || 'upcoming';
   }
 
-  const time = timeText.match(/^(\\d{1,2}):(\\d{2})$/);
+  const time = timeText.match(/^(\d{1,2}):(\d{2})$/);
   if (!time) {
     return typeof fixture.homeScore === 'number' && typeof fixture.awayScore === 'number'
       ? 'completed'
