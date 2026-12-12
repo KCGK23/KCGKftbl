@@ -242,7 +242,10 @@ export function createFixtureItem(fixture) {
   // Keep the stored status as postponed for admin history, but show a confirmed new date as a normal upcoming fixture.
   const isRescheduled = fixtureStatus === 'postponed' && Boolean(fixture.rescheduledDate);
   const rescheduledAndPast = isPastRescheduledFixture(fixture);
-  const displayStatus = rescheduledAndPast ? 'completed' : (isRescheduled ? 'upcoming' : fixtureStatus);
+  // A postponed match with no confirmed replacement date (TBC) stays in Upcoming.
+  const displayStatus = rescheduledAndPast
+    ? 'completed'
+    : (fixtureStatus === 'postponed' ? 'upcoming' : fixtureStatus);
   const displayedDate = isRescheduled
     ? new Date(fixture.rescheduledDate + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
     : (fixture.date || 'Date TBC');
