@@ -1,7 +1,11 @@
 import { loadFixtures } from './fixtures.js';
 
 function getMatchDay(fixture) {
-  const value = String(fixture.date || '').trim();
+  // A postponed fixture with a confirmed replacement date should count as the next scheduled match.
+  const scheduledDate = fixture.status === 'postponed' && fixture.rescheduledDate
+    ? fixture.rescheduledDate
+    : fixture.date;
+  const value = String(scheduledDate || '').trim();
   const iso = value.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
   const uk = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
   let year, month, day;
@@ -36,7 +40,13 @@ export async function showNextMatch() {
     const { fixtures } = await loadFixtures();
     const now = new Date();
     const next = fixtures
-      .filter(fixture => !['completed', 'postponed', 'abandoned'].includes(fixture.status || ''))
+      .filter(fixture => {
+        const status = fixture.status || '';
+        if (status === 'completed' || status === 'abandoned') return false;
+        // Keep a postponed match out of the countdown only when no replacement date is known.
+        if (status === 'postponed' && !fixture.rescheduledDate) return false;
+        return true;
+      })
       .map(fixture => ({ fixture, matchDay: getMatchDay(fixture) }))
       .filter(item => item.matchDay && item.matchDay >= now &&
         !(item.fixture.status === 'completed' ||
