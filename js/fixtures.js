@@ -132,6 +132,25 @@ export async function loadFixtures() {
    FILTERS
 ========================================================= */
 
+function isPastRescheduledFixture(fixture) {
+  if (fixture.status !== 'postponed' || !fixture.rescheduledDate) return false;
+  const rescheduled = new Date(`${fixture.rescheduledDate}T00:00:00`);
+  if (Number.isNaN(rescheduled.getTime())) return false;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return rescheduled < today;
+}
+
+function getEffectiveFixtureStatus(fixture) {
+  if (isPastRescheduledFixture(fixture)) return 'completed';
+  return fixture.status || (
+    typeof fixture.homeScore === 'number' &&
+    typeof fixture.awayScore === 'number'
+      ? 'completed'
+      : 'upcoming'
+  );
+}
+
 function getFixtureTimestamp(fixture) {
   // A postponed fixture with a confirmed rescheduled date belongs in the
   // fixture list at its new date, not at the original postponed date.
@@ -164,12 +183,7 @@ export function filterFixtures(
 
   if (filter === 'upcoming') {
     return fixtures.filter(fixture => {
-      const status = fixture.status || (
-        typeof fixture.homeScore === 'number' &&
-        typeof fixture.awayScore === 'number'
-          ? 'completed'
-          : 'upcoming'
-      );
+      const status = getEffectiveFixtureStatus(fixture);
       // Keep postponed and abandoned fixtures visible in the default Upcoming tab.
       return status !== 'completed';
     }).sort((a, b) => getFixtureTimestamp(a) - getFixtureTimestamp(b));
@@ -177,12 +191,7 @@ export function filterFixtures(
 
   if (filter === 'results') {
     return fixtures.filter(fixture => {
-      const status = fixture.status || (
-        typeof fixture.homeScore === 'number' &&
-        typeof fixture.awayScore === 'number'
-          ? 'completed'
-          : 'upcoming'
-      );
+      const status = getEffectiveFixtureStatus(fixture);
       return status === 'completed';
     }).sort((a, b) => getFixtureTimestamp(b) - getFixtureTimestamp(a));
   }
@@ -232,11 +241,14 @@ export function createFixtureItem(fixture) {
   };
   // Keep the stored status as postponed for admin history, but show a confirmed new date as a normal upcoming fixture.
   const isRescheduled = fixtureStatus === 'postponed' && Boolean(fixture.rescheduledDate);
-  const displayStatus = isRescheduled ? 'upcoming' : fixtureStatus;
+  const rescheduledAndPast = isPastRescheduledFixture(fixture);
+  const displayStatus = rescheduledAndPast ? 'completed' : (isRescheduled ? 'upcoming' : fixtureStatus);
   const displayedDate = isRescheduled
     ? new Date(fixture.rescheduledDate + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
     : (fixture.date || 'Date TBC');
-  const statusLabel = statusLabels[displayStatus] || statusLabels.upcoming;
+  const statusLabel = rescheduledAndPast
+    ? 'RESCHEDULED · COMPLETED'
+    : (statusLabels[displayStatus] || statusLabels.upcoming);
   const goalkeeperAppearance = scoreText && fixtureStatus === 'completed'
     ? (() => {
         const participation = fixture.goalkeeperParticipation || 'full';
