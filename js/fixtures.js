@@ -145,7 +145,8 @@ function isPastRescheduledFixture(fixture) {
 
 export function getAutomaticMatchStatus(fixture) {
   const storedStatus = fixture.status;
-  if (storedStatus === 'postponed' || storedStatus === 'abandoned' || storedStatus === 'completed') {
+  if (storedStatus === 'abandoned' || storedStatus === 'completed' ||
+      (storedStatus === 'postponed' && !fixture.rescheduledDate)) {
     return storedStatus;
   }
   if (typeof fixture.homeScore === 'number' && typeof fixture.awayScore === 'number') {
