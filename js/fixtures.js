@@ -133,7 +133,12 @@ export async function loadFixtures() {
 ========================================================= */
 
 function getFixtureTimestamp(fixture) {
-  const date = String(fixture.date || '').trim();
+  // A postponed fixture with a confirmed rescheduled date belongs in the
+  // fixture list at its new date, not at the original postponed date.
+  const effectiveDate = fixture.status === 'postponed' && fixture.rescheduledDate
+    ? fixture.rescheduledDate
+    : fixture.date;
+  const date = String(effectiveDate || '').trim();
   const isoDate = date.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
   const ukDate = date.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
   let timestamp = 0;
@@ -167,7 +172,7 @@ export function filterFixtures(
       );
       // Keep postponed and abandoned fixtures visible in the default Upcoming tab.
       return status !== 'completed';
-    });
+    }).sort((a, b) => getFixtureTimestamp(a) - getFixtureTimestamp(b));
   }
 
   if (filter === 'results') {
@@ -188,7 +193,7 @@ export function filterFixtures(
       fixture.competition
         .toLowerCase()
         .includes('league')
-    );
+    ).sort((a, b) => getFixtureTimestamp(a) - getFixtureTimestamp(b));
   }
 
   if (filter === 'other') {
@@ -197,10 +202,12 @@ export function filterFixtures(
       !fixture.competition
         .toLowerCase()
         .includes('league')
-    );
+    ).sort((a, b) => getFixtureTimestamp(a) - getFixtureTimestamp(b));
   }
 
-  return fixtures;
+  // Keep the full fixture list in date order too, using a confirmed
+  // rescheduled date wherever one has been entered.
+  return [...fixtures].sort((a, b) => getFixtureTimestamp(a) - getFixtureTimestamp(b));
 }
 
 
