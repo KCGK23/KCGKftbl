@@ -307,8 +307,9 @@ function populateScores(fixtures) {
       option.value =
         fixture.id;
 
-      option.textContent =
-        `${fixture.date} — ${fixture.opponent}`;
+      const fixtureDate = fixture.rescheduledDate || fixture.date || 'Date TBC';
+      const fixtureTime = fixture.rescheduledDate ? fixture.rescheduledTime : fixture.time;
+      option.textContent = `${fixtureDate}${fixtureTime ? ` · ${fixtureTime}` : ''} — ${fixture.opponent || 'Opponent'}`;
 
       select.appendChild(
         option
@@ -349,8 +350,9 @@ function populateMatchEditor(fixtures) {
       option.value =
         fixture.id;
 
-      option.textContent =
-        `${fixture.date || 'No date'} — ${fixture.opponent || 'Opponent'}`;
+      const fixtureDate = fixture.rescheduledDate || fixture.date || 'Date TBC';
+      const fixtureTime = fixture.rescheduledDate ? fixture.rescheduledTime : fixture.time;
+      option.textContent = `${fixtureDate}${fixtureTime ? ` · ${fixtureTime}` : ''} — ${fixture.opponent || 'Opponent'}`;
 
       select.appendChild(
         option
