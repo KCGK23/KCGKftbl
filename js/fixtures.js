@@ -143,14 +143,43 @@ function isPastRescheduledFixture(fixture) {
   return rescheduled < today;
 }
 
+export function getAutomaticMatchStatus(fixture) {
+  const storedStatus = fixture.status;
+  if (storedStatus === 'postponed' || storedStatus === 'abandoned' || storedStatus === 'completed') {
+    return storedStatus;
+  }
+  if (typeof fixture.homeScore === 'number' && typeof fixture.awayScore === 'number') {
+    return 'completed';
+  }
+
+  const useRescheduled = storedStatus === 'postponed' && Boolean(fixture.rescheduledDate);
+  const dateText = String(useRescheduled ? fixture.rescheduledDate : fixture.date || '').trim();
+  const timeText = String(useRescheduled ? fixture.rescheduledTime || '' : fixture.time || '').trim();
+  if (!dateText || !timeText) return storedStatus || 'upcoming';
+
+  let year, month, day;
+  let match = dateText.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})$/);
+  if (match) [, year, month, day] = match.map(Number);
+  else {
+    match = dateText.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{4})$/);
+    if (match) [, day, month, year] = match.map(Number);
+    else return storedStatus || 'upcoming';
+  }
+
+  const time = timeText.match(/^(\\d{1,2}):(\\d{2})$/);
+  if (!time) return storedStatus || 'upcoming';
+  const kickoff = new Date(year, month - 1, day, Number(time[1]), Number(time[2]), 0, 0);
+  if (Number.isNaN(kickoff.getTime())) return storedStatus || 'upcoming';
+
+  const now = Date.now();
+  if (now < kickoff.getTime()) return 'upcoming';
+  if (now < kickoff.getTime() + 80 * 60 * 1000) return 'in-progress';
+  return 'completed';
+}
+
 function getEffectiveFixtureStatus(fixture) {
   if (isPastRescheduledFixture(fixture)) return 'completed';
-  return fixture.status || (
-    typeof fixture.homeScore === 'number' &&
-    typeof fixture.awayScore === 'number'
-      ? 'completed'
-      : 'upcoming'
-  );
+  return getAutomaticMatchStatus(fixture);
 }
 
 function getFixtureTimestamp(fixture) {
@@ -235,11 +264,10 @@ export function createFixtureItem(fixture) {
     typeof fixture.homeScore === 'number' &&
     typeof fixture.awayScore === 'number';
 
-  const fixtureStatus = fixture.status || (
-    scoreText ? 'completed' : 'upcoming'
-  );
+  const fixtureStatus = getAutomaticMatchStatus(fixture);
   const statusLabels = {
     upcoming: 'UPCOMING FIXTURE',
+    'in-progress': 'IN PROGRESS',
     completed: 'COMPLETED',
     postponed: 'POSTPONED',
     abandoned: 'ABANDONED'
