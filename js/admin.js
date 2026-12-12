@@ -433,6 +433,7 @@ function loadSelectedMatch() {
         : 'upcoming'
     );
   document.getElementById('editFixtureRescheduledDate').value = fixture.rescheduledDate || '';
+  document.getElementById('editFixtureRescheduledTime').value = fixture.rescheduledTime || '';
   syncRescheduledDateVisibility();
 
   document.getElementById('editGoalkeeperParticipation').value =
@@ -530,6 +531,7 @@ function clearMatchEditor() {
 
     'editFixtureDate',
     'editFixtureTime',
+    'editFixtureRescheduledTime',
     'editFixtureOpponent',
     'editFixtureComp',
     'editFixtureLocation',
@@ -556,6 +558,8 @@ function clearMatchEditor() {
   if (statusSelect) statusSelect.value = 'upcoming';
   const rescheduledDate = document.getElementById('editFixtureRescheduledDate');
   if (rescheduledDate) rescheduledDate.value = '';
+  const rescheduledTime = document.getElementById('editFixtureRescheduledTime');
+  if (rescheduledTime) rescheduledTime.value = '';
   syncRescheduledDateVisibility();
   document.getElementById('editGoalkeeperParticipation').value = 'full';
   document.getElementById('editOpponentScoreAtSubstitution').value = '';
@@ -664,6 +668,9 @@ async function saveCompleteMatch() {
 
     rescheduledDate:
       document.getElementById('editFixtureRescheduledDate').value,
+
+    rescheduledTime:
+      document.getElementById('editFixtureRescheduledTime').value,
 
     homeScore:
       document.getElementById(
