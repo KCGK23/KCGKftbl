@@ -162,6 +162,7 @@ export function getAutomaticMatchStatus(fixture) {
   const dateText = String(useRescheduled ? fixture.rescheduledDate : fixture.date || '').trim();
   const timeText = getEffectiveFixtureTime(fixture);
   if (!dateText || !timeText) {
+    if (useRescheduled && dateText) return 'upcoming';
     return typeof fixture.homeScore === 'number' && typeof fixture.awayScore === 'number'
       ? 'completed'
       : storedStatus || 'upcoming';
@@ -281,16 +282,15 @@ export function createFixtureItem(fixture) {
     upcoming: 'UPCOMING FIXTURE',
     'in-progress': 'IN PROGRESS',
     completed: 'COMPLETED',
-    postponed: 'POSTPONED',
+    postponed: 'POSTPONED TILL LATER DATE',
     abandoned: 'ABANDONED'
   };
   // Keep the stored status as postponed for admin history, but show a confirmed new date as a normal upcoming fixture.
   const isRescheduled = fixtureStatus === 'postponed' && Boolean(fixture.rescheduledDate);
   const rescheduledAndPast = isPastRescheduledFixture(fixture);
-  // A postponed match with no confirmed replacement date (TBC) stays in Upcoming.
-  const displayStatus = rescheduledAndPast
-    ? 'completed'
-    : (fixtureStatus === 'postponed' ? 'upcoming' : fixtureStatus);
+  // Keep postponed fixtures explicitly postponed until a replacement date is entered.
+  // Once a replacement date exists, automatic status handling treats it as a normal fixture.
+  const displayStatus = rescheduledAndPast ? 'completed' : fixtureStatus;
   const displayedDate = isRescheduled
     ? new Date(fixture.rescheduledDate + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
     : (fixture.date || 'Date TBC');
