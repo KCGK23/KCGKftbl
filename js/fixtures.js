@@ -84,6 +84,13 @@ export function getFixtures() {
   return currentFixtures;
 }
 
+// A postponed fixture must never fall back to its original kick-off time.
+export function getEffectiveFixtureTime(fixture) {
+  return fixture?.status === 'postponed'
+    ? String(fixture.rescheduledTime || '').trim()
+    : String(fixture?.time || '').trim();
+}
+
 
 /* =========================================================
    LOAD FIXTURES
@@ -153,7 +160,7 @@ export function getAutomaticMatchStatus(fixture) {
   }
   const useRescheduled = storedStatus === 'postponed' && Boolean(fixture.rescheduledDate);
   const dateText = String(useRescheduled ? fixture.rescheduledDate : fixture.date || '').trim();
-  const timeText = String(useRescheduled ? fixture.rescheduledTime || '' : fixture.time || '').trim();
+  const timeText = getEffectiveFixtureTime(fixture);
   if (!dateText || !timeText) {
     return typeof fixture.homeScore === 'number' && typeof fixture.awayScore === 'number'
       ? 'completed'
@@ -209,9 +216,7 @@ function getFixtureTimestamp(fixture) {
     if (Number.isFinite(parsed)) timestamp = parsed;
   }
 
-  const effectiveTime = fixture.status === 'postponed' && fixture.rescheduledDate
-    ? fixture.rescheduledTime
-    : fixture.time;
+  const effectiveTime = getEffectiveFixtureTime(fixture);
   const time = String(effectiveTime || '').match(/^(\d{1,2}):(\d{2})/);
   if (time) timestamp += (Number(time[1]) * 60 + Number(time[2])) * 60_000;
   return timestamp;
@@ -289,7 +294,7 @@ export function createFixtureItem(fixture) {
   const displayedDate = isRescheduled
     ? new Date(fixture.rescheduledDate + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
     : (fixture.date || 'Date TBC');
-  const displayedTime = isRescheduled ? (fixture.rescheduledTime || '') : (fixture.time || '');
+  const displayedTime = getEffectiveFixtureTime(fixture);
   const statusLabel = rescheduledAndPast
     ? 'RESCHEDULED · COMPLETED'
     : (statusLabels[displayStatus] || statusLabels.upcoming);
