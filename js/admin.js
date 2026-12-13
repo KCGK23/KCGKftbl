@@ -352,7 +352,7 @@ function populateMatchEditor(fixtures) {
         fixture.id;
 
       const fixtureDate = fixture.rescheduledDate || fixture.date || 'Date TBC';
-      const fixtureTime = fixture.rescheduledDate ? fixture.rescheduledTime : fixture.time;
+      const fixtureTime = getEffectiveFixtureTime(fixture);
       option.textContent = `${fixtureDate}${fixtureTime ? ` · ${fixtureTime}` : ''} — ${fixture.opponent || 'Opponent'}`;
 
       select.appendChild(
