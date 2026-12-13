@@ -1,4 +1,4 @@
-import { loadFixtures } from './fixtures.js';
+import { loadFixtures, getEffectiveFixtureTime } from './fixtures.js';
 
 let countdownInterval = null;
 
@@ -22,9 +22,7 @@ function getMatchDay(fixture) {
     day = parsed.getDate();
   }
 
-  const effectiveTime = fixture.status === 'postponed' && fixture.rescheduledDate
-    ? fixture.rescheduledTime
-    : fixture.time;
+  const effectiveTime = getEffectiveFixtureTime(fixture);
   const time = String(effectiveTime || '').match(/^(\d{1,2}):(\d{2})/);
   // Older fixtures may have no kick-off time; use midday for those until a time is added.
   return new Date(year, month - 1, day, time ? Number(time[1]) : 12, time ? Number(time[2]) : 0);
@@ -74,9 +72,7 @@ export async function showNextMatch() {
     const dateLabel = new Intl.DateTimeFormat('en-GB', {
       weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'
     }).format(next.matchDay);
-    const effectiveTime = next.fixture.status === 'postponed' && next.fixture.rescheduledDate
-      ? next.fixture.rescheduledTime
-      : next.fixture.time;
+    const effectiveTime = getEffectiveFixtureTime(next.fixture);
     const kickoffLabel = effectiveTime ? `Kick-off ${effectiveTime}` : '';
     const details = [dateLabel, kickoffLabel, next.fixture.competition, next.fixture.location]
       .filter(Boolean);
