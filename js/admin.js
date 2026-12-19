@@ -24,7 +24,8 @@ import {
   saveSeasonSettings,
   deleteSeason,
   getSeasonNames,
-  UNASSIGNED_SEASON_KEY
+  UNASSIGNED_SEASON_KEY,
+  runChristmasSnapshotAutomation
 } from './stats.js';
 
 import {
@@ -134,6 +135,11 @@ function populateSeasonManager(fixtures, settings) {
   document.getElementById('deleteSeasonButton').disabled = !selector.value;
   document.getElementById('editSeasonName').value = settings.seasonName || '';
   document.getElementById('editSeasonStatus').value = settings.seasonStatus || 'active';
+  const christmas = settings.christmasBreaks?.[settings.seasonName];
+  document.getElementById('editChristmasBreak').checked = Boolean(christmas?.enabled);
+  document.getElementById('christmasSnapshotStatus').textContent = settings.christmasSnapshots?.[settings.seasonName]
+    ? `Christmas position saved: ${settings.christmasSnapshots[settings.seasonName].position}th.`
+    : christmas?.enabled ? `Automatic capture scheduled for ${new Date(christmas.scheduledAt).toLocaleString('en-GB')}.` : 'Christmas snapshot not scheduled.';
 }
 
 
@@ -1316,7 +1322,7 @@ export function initAdmin() {
         return;
       }
       try {
-        await saveSeasonSettings({ targetSeasonName, seasonName, seasonStatus });
+        await saveSeasonSettings({ targetSeasonName, seasonName, seasonStatus, christmasBreak: document.getElementById('editChristmasBreak').checked });
         message.textContent = 'Season settings saved.';
         await refresh();
       } catch (error) {
@@ -1329,6 +1335,12 @@ export function initAdmin() {
       const name = event.target.value;
       const isUnassigned = name === UNASSIGNED_SEASON_KEY;
       document.getElementById('editSeasonName').value = isUnassigned ? '' : name;
+      document.getElementById('editChristmasBreak').checked = Boolean(currentSeasonSettings.christmasBreaks?.[name]?.enabled);
+      document.getElementById('christmasSnapshotStatus').textContent = currentSeasonSettings.christmasSnapshots?.[name]
+        ? `Christmas position saved: ${currentSeasonSettings.christmasSnapshots[name].position}.`
+        : currentSeasonSettings.christmasBreaks?.[name]?.scheduledAt
+          ? `Automatic capture scheduled for ${new Date(currentSeasonSettings.christmasBreaks[name].scheduledAt).toLocaleString('en-GB')}.`
+          : 'Christmas snapshot not scheduled.';
       document.getElementById('editSeasonStatus').value = isUnassigned ? 'active' : name
         ? currentSeasonSettings.seasonStatuses?.[name] ||
           (name === currentSeasonSettings.seasonName ? currentSeasonSettings.seasonStatus : 'ended')
@@ -1342,6 +1354,8 @@ export function initAdmin() {
       selector.value = '';
       document.getElementById('editSeasonName').value = '';
       document.getElementById('editSeasonStatus').value = 'active';
+      document.getElementById('editChristmasBreak').checked = false;
+      document.getElementById('christmasSnapshotStatus').textContent = 'Christmas snapshot not scheduled.';
       document.getElementById('deleteSeasonButton').disabled = true;
       document.getElementById('seasonSettingsMessage').textContent =
         'Enter the new season name, then save season settings.';
