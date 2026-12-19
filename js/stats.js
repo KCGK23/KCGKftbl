@@ -44,11 +44,13 @@ export async function loadSeasonSettings() {
   return {
     seasonName: data.currentSeasonName || '',
     seasonStatus: data.seasonStatus || 'active',
-    seasonStatuses
+    seasonStatuses,
+    christmasBreaks: data.christmasBreaks || {},
+    christmasSnapshots: data.christmasSnapshots || {}
   };
 }
 
-export async function saveSeasonSettings({ targetSeasonName = '', seasonName, seasonStatus }) {
+export async function saveSeasonSettings({ targetSeasonName = '', seasonName, seasonStatus, christmasBreak = false }) {
   if (!auth.currentUser) {
     throw new Error('You must be logged in to save season settings.');
   }
@@ -100,13 +102,53 @@ export async function saveSeasonSettings({ targetSeasonName = '', seasonName, se
   }
   if (!currentSeasonName) currentSeasonName = seasonName;
 
+  const christmasBreaks = { ...(currentData.christmasBreaks || {}) };
+  const christmasSnapshots = { ...(currentData.christmasSnapshots || {}) };
+  if (oldName && oldName !== seasonName) {
+    if (christmasBreaks[oldName]) { christmasBreaks[seasonName] = christmasBreaks[oldName]; delete christmasBreaks[oldName]; }
+    if (christmasSnapshots[oldName]) { christmasSnapshots[seasonName] = christmasSnapshots[oldName]; delete christmasSnapshots[oldName]; }
+  }
+  const existingBreak = christmasBreaks[seasonName] || {};
+  christmasBreaks[seasonName] = christmasBreak
+    ? { enabled: true, scheduledAt: existingBreak.scheduledAt || new Date(Date.now() + 7 * 86400000).toISOString(), completed: Boolean(christmasSnapshots[seasonName]) }
+    : { ...existingBreak, enabled: false };
+
   await setDoc(statsDocRef, {
+    christmasBreaks,
+    christmasSnapshots,
     currentSeasonName,
     seasonStatus: seasonStatuses[currentSeasonName] || 'active',
     seasonStatusRecords: Object.entries(seasonStatuses)
       .map(([name, status]) => ({ name, status }))
   }, { merge: true });
   return loadSeasonSettings();
+}
+
+
+export async function runChristmasSnapshotAutomation() {
+  const snapshot = await getDoc(statsDocRef);
+  if (!snapshot.exists()) return;
+  const data = snapshot.data();
+  const seasonName = data.currentSeasonName;
+  if (!seasonName) return;
+  const record = data.christmasBreaks?.[seasonName];
+  if (!record?.enabled || data.christmasSnapshots?.[seasonName] ||
+      !record.scheduledAt || Date.now() < new Date(record.scheduledAt).getTime()) return;
+  const response = await fetch(new URL('../data/league-table.json', import.meta.url), { cache: 'no-store' });
+  if (!response.ok) throw new Error('Latest league table is unavailable.');
+  const table = await response.json();
+  const team = (table.teams || []).find(item => item.club === table.myTeam);
+  if (!team) throw new Error('Your team was not found in the latest league table.');
+  const latest = await getDoc(statsDocRef);
+  const latestData = latest.exists() ? latest.data() : {};
+  if (latestData.christmasSnapshots?.[seasonName]) return;
+  await setDoc(statsDocRef, {
+    christmasSnapshots: {
+      ...(latestData.christmasSnapshots || {}),
+      [seasonName]: { seasonName, capturedAt: new Date().toISOString(), league: table.league || '', tableUpdatedAt: table.updatedAt || '', position: team.position, points: team.points, played: team.played, club: team.club }
+    },
+    christmasBreaks: { ...(latestData.christmasBreaks || {}), [seasonName]: { ...(latestData.christmasBreaks || {})[seasonName], completed: true } }
+  }, { merge: true });
 }
 
 export async function deleteSeason(seasonName) {
